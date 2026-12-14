@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#0b1120">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Borç Takip">
+<title>5 Aylık Borç ve Nakit Akışı Takip</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --card: #111827;
+    --card-2: #172033;
+    --border: #243049;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --green: #22c55e;
+    --green-bg: rgba(34, 197, 94, 0.14);
+    --amber: #f59e0b;
+    --amber-bg: rgba(245, 158, 11, 0.14);
+    --red: #ef4444;
+    --red-bg: rgba(239, 68, 68, 0.14);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    padding: 16px 14px 48px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+  }
+  .container { max-width: 1080px; margin: 0 auto; }
+  .header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 12px; margin-bottom: 16px;
+  }
+  .header h1 { margin: 0; font-size: 1.35rem; font-weight: 700; }
+  .header p { margin: 4px 0 0; color: var(--muted); font-size: 0.88rem; }
+  .save-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+    background: var(--green-bg); color: var(--green); border: 1px solid rgba(34,197,94,0.35);
+    margin-top: 6px;
+  }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  button {
+    background: var(--card-2); color: var(--text); border: 1px solid var(--border);
+    padding: 8px 12px; border-radius: 10px; font-size: 0.85rem; font-weight: 600;
+    cursor: pointer; transition: 0.15s ease;
+  }
+  button:hover { border-color: var(--accent); background: #1e293b; }
+  button.primary { background: #0284c7; border-color: #0ea5e9; color: #fff; }
+  button.primary:hover { background: #0369a1; }
+  button.danger:hover { border-color: var(--red); color: #fca5a5; }
+  .summary-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 10px; margin-bottom: 14px;
+  }
+  .stat {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 13px 14px;
+  }
+  .stat .label { font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+  .stat .val { font-size: 1.18rem; font-weight: 700; }
+  .stat .sub { font-size: 0.76rem; color: var(--muted); margin-top: 3px; }
+  .progress-wrap {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 12px 14px; margin-bottom: 16px;
+  }
+  .progress-top { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 8px; }
+  .bar-bg { height: 10px; background: #1e293b; border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, #0ea5e9, #22c55e); width: 0%; transition: width 0.25s ease; }
+  .tabs {
+    display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 14px;
+  }
+  .tab {
+    white-space: nowrap; padding: 9px 14px; border-radius: 12px;
+    background: var(--card); border: 1px solid var(--border); color: var(--muted);
+    font-weight: 600; font-size: 0.88rem; cursor: pointer;
+  }
+  .tab.active {
+    background: var(--card-2); color: var(--text); border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+  .month-banner {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 14px; margin-bottom: 14px;
+  }
+  .month-banner h2 { margin: 0 0 6px; font-size: 1.08rem; }
+  .month-banner p { margin: 0; color: var(--muted); font-size: 0.86rem; }
+  .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .pill {
+    font-size: 0.78rem; padding: 4px 10px; border-radius: 999px;
+    background: var(--amber-bg); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.3);
+  }
+  .pill.ok { background: var(--green-bg); color: #86efac; border-color: rgba(34, 197, 94, 0.3); }
+  .table-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    overflow: hidden; margin-bottom: 18px;
+  }
+  .table-scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 720px; }
+  th {
+    text-align: left; font-size: 0.77rem; text-transform: uppercase; letter-spacing: 0.04em;
+    color: var(--muted); background: var(--card-2); padding: 11px 12px; border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 11px 12px; border-bottom: 1px solid rgba(36, 48, 73, 0.65);
+    font-size: 0.9rem; vertical-align: middle;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr.done-row { background: rgba(34, 197, 94, 0.06); }
+  tr.done-row .strike { text-decoration: line-through; color: var(--muted); }
+  .check-btn {
+    width: 28px; height: 28px; border-radius: 8px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 2px solid #475569; background: transparent; color: transparent;
+    font-size: 1rem; font-weight: 800; padding: 0;
+  }
+  .check-btn.checked {
+    background: var(--green); border-color: var(--green); color: #052e16;
+  }
+  .tag {
+    display: inline-block; font-size: 0.73rem; font-weight: 600;
+    padding: 2px 8px; border-radius: 999px; background: #1e293b; color: #cbd5e1;
+  }
+  .tag.kredi { background: rgba(239, 68, 68, 0.16); color: #fca5a5; }
+  .tag.kart { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; }
+  .tag.arac { background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
+  .tag.nakit { background: rgba(34, 197, 94, 0.16); color: #86efac; }
+  .num { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+  .keep-val { color: #86efac; }
+  .pay-val { color: #7dd3fc; }
+  .empty-dash { color: var(--muted); font-weight: 400; }
+  .mini-btn { padding: 4px 8px; font-size: 0.76rem; border-radius: 7px; }
+  .tracker-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px; margin-top: 10px;
+  }
+  .tracker-item {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+  }
+  .tracker-top { display: flex; justify-content: space-between; font-size: 0.86rem; font-weight: 600; margin-bottom: 6px; }
+  .tracker-sub { font-size: 0.76rem; color: var(--muted); margin-top: 5px; }
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(2, 6, 23, 0.75);
+    display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    width: 100%; max-width: 440px; padding: 18px;
+  }
+  .modal h3 { margin: 0 0 12px; font-size: 1.05rem; }
+  .field { margin-bottom: 11px; }
+  .field label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+  .field input, .field select {
+    width: 100%; padding: 9px 11px; border-radius: 9px;
+    border: 1px solid var(--border); background: var(--card-2); color: var(--text); font-size: 0.9rem;
+  }
+  .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  @media (max-width: 640px) {
+    .header h1 { font-size: 1.15rem; }
+    td, th { padding: 9px 9px; font-size: 0.82rem; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div>
+      <h1>5 Aylık Borç ve Nakit Akışı Takip</h1>
+      <p>Kredi notu öncelikli • SÖT'ü yaklaşan ödeme önde • 3.500 TL 1. ayda İş Bankası'na ekli</p>
+      <div class="save-badge" id="saveBadge">● Otomatik Kaydedildi (localStorage + IndexedDB)</div>
+    </div>
+    <div class="actions">
+      <button class="primary" onclick="openAddModal()">+ Kalem Ekle</button>
+      <button onclick="exportBackup()">Yedek İndir</button>
+      <button onclick="document.getElementById('importFile').click()">Yedekten Yükle</button>
+      <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importBackup(event)">
+      <button class="danger" onclick="resetAllChecks()">Tikleri Sıfırla</button>
+    </div>
+  </div>
+
+  <div class="summary-grid" id="summaryGrid"></div>
+
+  <div class="progress-wrap">
+    <div class="progress-top">
+      <span id="progressLabel">Tamamlanma Durumu</span>
+      <span id="progressPct" style="font-weight:700;color:#38bdf8;">0%</span>
+    </div>
+    <div class="bar-bg"><div class="bar-fill" id="progressBar"></div></div>
+  </div>
+
+  <div class="tabs" id="monthTabs"></div>
+  <div id="monthBanner" class="month-banner"></div>
+
+  <div class="table-card">
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:54px;">Onay</th>
+            <th style="width:95px;">Tarih</th>
+            <th>Kalem / Açıklama</th>
+            <th style="width:105px;">Tür</th>
+            <th style="width:130px;">Sende Kalsın</th>
+            <th style="width:165px;">Bankaya / Kaleme Yatır</th>
+            <th style="width:74px;">İşlem</th>
+          </tr>
+        </thead>
+        <tbody id="itemsBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="month-banner">
+    <h2 style="margin-bottom:4px;">5 Aylık Ana Borç ve Kalem Kapanış Takibi</h2>
+    <p>Onayladığın ödemelere göre ana borç kalemlerinin kapanma ilerlemesi:</p>
+    <div class="tracker-grid" id="debtTracker"></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="itemModal">
+  <div class="modal">
+    <h3 id="modalTitle">Yeni Ödeme / Plan Kalemi</h3>
+    <div class="field">
+      <label>Ay</label>
+      <select id="fMonth">
+        <option value="1">1. Ay (15 Ara – 15 Oca)</option>
+        <option value="2">2. Ay (26.500 TL)</option>
+        <option value="3">3. Ay (26.500 TL)</option>
+        <option value="4">4. Ay (26.500 TL)</option>
+        <option value="5">5. Ay (26.500 TL)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Tarih / Gün</label>
+      <input type="text" id="fDate" placeholder="Örn: 28 Aralık veya 28'inde">
+    </div>
+    <div class="field">
+      <label>Kalem / Açıklama</label>
+      <input type="text" id="fTitle" placeholder="Örn: QNB Kredi Kartı">
+    </div>
+    <div class="field">
+      <label>Tür</label>
+      <select id="fCategory">
+        <option value="kart">Kredi Kartı</option>
+        <option value="kredi">Kredi Taksit</option>
+        <option value="arac">Araç</option>
+        <option value="nakit">Cep Nakit / Birikim</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Sende Kalsın (TL)</label>
+      <input type="number" id="fKeep" min="0" step="1" value="0">
+    </div>
+    <div class="field">
+      <label>Bankaya / Kaleme Yatır (TL)</label>
+      <input type="number" id="fPay" min="0" step="1" value="0">
+    </div>
+    <div class="field">
+      <label>Not (İsteğe bağlı)</label>
+      <input type="text" id="fNote" placeholder="Örn: SÖT 31'inde, önce yatırıldı">
+    </div>
+    <div class="modal-footer">
+      <button onclick="closeModal()">İptal</button>
+      <button class="primary" onclick="saveItemModal()">Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = "bugra_5ay_borc_takip_v2";
+const DB_NAME = "BorcTakipDB";
+const DB_STORE = "planStore";
+
+const DEFAULT_DATA = {
+  activeMonth: 1,
+  lastSavedAt: null,
+  months: {
+    1: {
+      title: "1. AY (15 Aralık – 15 Ocak | Toplam Giriş: 46.500 TL)",
+      desc: "Önce SÖT'ü yaklaşan kartlar ve 4 Ocak kredisi (2.050 TL) güvenceye alınır. 15 Ocak'taki 18.000 TL'nin 14.500 TL'si ile 21.112 TL araç masrafı biter, kalan 3.500 TL 1. ayda İş Bankası'na yatırılır.",
+      pills: [
+        "Akbank (2.322 TL) 1. Ayda Tamamen Kapanır",
+        "Araba (21.112 TL) 15 Ocak'ta Biter",
+        "+3.500 TL 1. Ayda İş Bankası'na Eklenir"
+      ],
+      items: [
+        { id: "m1-1", date: "15 Aralık", title: "Cep Nakit (Gelen: 1.500 TL)", category: "nakit", keep: 1500, pay: 0, note: "İlk zorunlu günlük nakit", done: false },
+        { id: "m1-2", date: "20 Aralık", title: "Ziraat Bankası (Gelen: 7.000 TL)", category: "kart", keep: 1000, pay: 6000, note: "Limit açma ve varsa yaklaşan SÖT güvencesi", done: false },
+        { id: "m1-3", date: "23 Aralık", title: "Ziraat Bankası (Gelen: 5.000 TL)", category: "kart", keep: 500, pay: 4500, note: "Cep Nakit toplamı 3.000 TL olur", done: false },
+        { id: "m1-4", date: "28 Aralık", title: "Akbank — TAMAMEN KAPANDI (Gelen: 10.000 TL)", category: "kart", keep: 0, pay: 2322, note: "SÖT gecikmesini önlemek için ilk sırada", done: false },
+        { id: "m1-5", date: "28 Aralık", title: "Garanti Bankası — 1. Ay Payı", category: "kart", keep: 0, pay: 570, note: "Kalan Garanti: 2.256 TL", done: false },
+        { id: "m1-6", date: "28 Aralık", title: "İş Bankası — 1. Ay Plan Payı", category: "kart", keep: 0, pay: 2200, note: "Kalan İş Bankası: 8.800 TL", done: false },
+        { id: "m1-7", date: "28 Aralık", title: "QNB — 1. Ay Payı (1. Kısım)", category: "kart", keep: 0, pay: 1608, note: "30 Aralık'ta 1.638 TL ile 3.246 TL tamamlanır", done: false },
+        { id: "m1-8", date: "28 Aralık", title: "Ziraat Bankası — Kapanış & 12.000 TL Limit Açıldı", category: "kart", keep: 0, pay: 1500, note: "12.000 TL tamamlandı", done: false },
+        { id: "m1-9", date: "28 Aralık", title: "Kredi (1. Taksit — 4 Ocak İçin Kenara)", category: "kredi", keep: 0, pay: 1800, note: "30 Aralık'tan 250 TL eklenip 2.050 TL olur", done: false },
+        { id: "m1-10", date: "30 Aralık", title: "QNB — 1. Ay Payı Tamamlama (Gelen: 4.000 TL)", category: "kart", keep: 0, pay: 1638, note: "1. ay QNB 3.246 TL bitti; kalan 11.654 TL", done: false },
+        { id: "m1-11", date: "30 Aralık", title: "Kredi (1. Taksit — 4 Ocak Tamamlama)", category: "kredi", keep: 0, pay: 250, note: "4 Ocak taksiti (2.050 TL) hazır; kalan kredi 8.188 TL", done: false },
+        { id: "m1-12", date: "30 Aralık", title: "Araba (Jant + Boya / Parça — 1. Kısım)", category: "arac", keep: 0, pay: 2112, note: "Araç bütçesi başlangıcı", done: false },
+        { id: "m1-13", date: "1 Ocak", title: "Araba (Jant + Boya / Parça — 2. Kısım, Gelen: 4.500 TL)", category: "arac", keep: 0, pay: 4500, note: "4 Ocak kredisini en geç 3–4 Ocak'ta yatır", done: false },
+        { id: "m1-14", date: "15 Ocak", title: "Araba — 21.112 TL Tamamlama (Gelen: 18.000 TL)", category: "arac", keep: 0, pay: 14500, note: "Jant+Boya (10.000) ve Parça+Kulak+Taktırma (11.112) BİTTİ", done: false },
+        { id: "m1-15", date: "15 Ocak", title: "İş Bankası — 1. Ay Ek Ödeme (+3.500 TL)", category: "kart", keep: 0, pay: 3500, note: "2. aya devretmeden 1. ayda İş Bankası'na yatırıldı", done: false }
+      ]
+    },
+    2: {
+      title: "2. AY (Gelir: 26.500 TL — 3.500 TL 1. Ayda Ödendi)",
+      desc: "20'si 7.000, 23'ü 5.000, 28'i 10.000, 1'i 4.500 TL = 26.500 TL. 28'inde önce Garanti (2.346 TL) kapanır ve 4'ü kredisi (2.050 TL) ayrılır; 1'inde QNB ve İş Bankası tamamlanır.",
+      pills: [
+        "Garanti (2.346 TL) 2. Ayda Tamamen Kapanır",
+        "Ziraat 12.000 TL Yeni Harcama Limiti Açılır",
+        "Kalan Kredi: 6.138 TL"
+      ],
+      items: [
+        { id: "m2-1", date: "20'sinde", title: "Cep Nakit & Ziraat Bankası (Gelen: 7.000 TL)", category: "kart", keep: 1500, pay: 5500, note: "Ziraat kapatma/döndürme 1. adım", done: false },
+        { id: "m2-2", date: "23'ünde", title: "Cep Nakit & Ziraat Bankası (Gelen: 5.000 TL)", category: "kart", keep: 1500, pay: 3500, note: "Cep Nakit 3.000 TL tamamlanır", done: false },
+        { id: "m2-3", date: "28'inde", title: "Garanti Bankası — TAMAMEN KAPANDI (Gelen: 10.000 TL)", category: "kart", keep: 0, pay: 2346, note: "Faiz dahil tamamen bitti", done: false },
+        { id: "m2-4", date: "28'inde", title: "Kredi (2. Taksit — Ayın 4'ü İçin)", category: "kredi", keep: 0, pay: 2050, note: "Kalan kredi: 6.138 TL", done: false },
+        { id: "m2-5", date: "28'inde", title: "Ziraat Bankası — 12.000 TL Tamamlama", category: "kart", keep: 0, pay: 3000, note: "12.000 TL yeni harcama limiti açıldı", done: false },
+        { id: "m2-6", date: "28'inde", title: "QNB — 2. Ay Payı (1. Kısım)", category: "kart", keep: 0, pay: 2604, note: "1'inde 2.670 TL ile 5.274 TL tamamlanır", done: false },
+        { id: "m2-7", date: "1'inde", title: "QNB — 2. Ay Payı Tamamlama (Gelen: 4.500 TL)", category: "kart", keep: 0, pay: 2670, note: "2. ay QNB 5.274 TL bitti; kalan 6.847 TL", done: false },
+        { id: "m2-8", date: "1'inde", title: "İş Bankası — 2. Ay Payı", category: "kart", keep: 0, pay: 1830, note: "3.500 TL 1. ayda ödendiği için 2. ay plan ödemesi 1.830 TL", done: false }
+      ]
+    },
+    3: {
+      title: "3. AY (Gelir: 26.500 TL)",
+      desc: "Ziraat döngüsü ve 4'ü kredi taksiti (2.050 TL) korunurken QNB (7.121 TL) tamamen kapatılır ve İş Bankası'na 2.329 TL yatırılır.",
+      pills: [
+        "QNB (7.121 TL) 3. Ayda Tamamen Kapanır",
+        "Kalan Kredi: 4.088 TL"
+      ],
+      items: [
+        { id: "m3-1", date: "20'sinde", title: "Cep Nakit & Ziraat Bankası (Gelen: 7.000 TL)", category: "kart", keep: 1500, pay: 5500, note: "Ziraat kapatma/döndürme 1. adım", done: false },
+        { id: "m3-2", date: "23'ünde", title: "Cep Nakit & Ziraat Bankası (Gelen: 5.000 TL)", category: "kart", keep: 1500, pay: 3500, note: "Cep Nakit 3.000 TL tamamlanır", done: false },
+        { id: "m3-3", date: "28'inde", title: "Kredi (3. Taksit — Ayın 4'ü İçin, Gelen: 10.000 TL)", category: "kredi", keep: 0, pay: 2050, note: "Kalan kredi: 4.088 TL", done: false },
+        { id: "m3-4", date: "28'inde", title: "Ziraat Bankası — 12.000 TL Tamamlama", category: "kart", keep: 0, pay: 3000, note: "12.000 TL yeni harcama limiti açıldı", done: false },
+        { id: "m3-5", date: "28'inde", title: "QNB — 3. Ay Payı (1. Kısım)", category: "kart", keep: 0, pay: 4950, note: "1'inde 2.171 TL ile QNB tamamen kapanır", done: false },
+        { id: "m3-6", date: "1'inde", title: "QNB — TAMAMEN KAPANDI (Gelen: 4.500 TL)", category: "kart", keep: 0, pay: 2171, note: "QNB 7.121 TL faiz dahil bitti", done: false },
+        { id: "m3-7", date: "1'inde", title: "İş Bankası — 3. Ay Payı", category: "kart", keep: 0, pay: 2329, note: "3. ay plan ödemesi tamamlandı", done: false }
+      ]
+    },
+    4: {
+      title: "4. AY (Gelir: 26.500 TL)",
+      desc: "İş Bankası kapatılarak TÜM KART BORÇLARI biter, 4. kredi taksiti (2.050 TL) ayrılır ve 3.952 TL artan nakit kalır.",
+      pills: [
+        "TÜM KART BORÇLARI 4. Ayda Biter",
+        "Artan Nakit: 3.952 TL",
+        "Kalan Kredi: 2.038 TL"
+      ],
+      items: [
+        { id: "m4-1", date: "20'sinde", title: "Cep Nakit & Ziraat Bankası (Gelen: 7.000 TL)", category: "kart", keep: 1500, pay: 5500, note: "Ziraat döngü 1. adım", done: false },
+        { id: "m4-2", date: "23'ünde", title: "Cep Nakit & Ziraat Bankası (Gelen: 5.000 TL)", category: "kart", keep: 1500, pay: 3500, note: "Cep Nakit 3.000 TL tamamlanır", done: false },
+        { id: "m4-3", date: "28'inde", title: "Kredi (4. Taksit — Ayın 4'ü İçin, Gelen: 10.000 TL)", category: "kredi", keep: 0, pay: 2050, note: "Kalan kredi: 2.038 TL", done: false },
+        { id: "m4-4", date: "28'inde", title: "Ziraat Bankası — 12.000 TL Döngü Tamamlama", category: "kart", keep: 0, pay: 3000, note: "12.000 TL döner limit hazır", done: false },
+        { id: "m4-5", date: "28'inde", title: "İş Bankası — Kapanış Payı (1. Kısım)", category: "kart", keep: 0, pay: 4950, note: "1'inde 548 TL ile tüm kart borçları biter", done: false },
+        { id: "m4-6", date: "1'inde", title: "İş Bankası — TÜM KART BORÇLARI BİTTİ (Gelen: 4.500 TL)", category: "kart", keep: 0, pay: 548, note: "5.498 TL tamamlandı", done: false },
+        { id: "m4-7", date: "1'inde", title: "4. Ay Artan Nakit (Sende Kalan)", category: "nakit", keep: 3952, pay: 0, note: "4. ay sonu net artan nakit", done: false }
+      ]
+    },
+    5: {
+      title: "5. AY (Gelir: 26.500 TL)",
+      desc: "15.000 TL aylık kişisel gider (12.000 TL Ziraat döner limit + 3.000 TL cep nakit) karşılanır, 2.038 TL son kredi taksiti ödenir ve TÜM BORÇLAR biter.",
+      pills: [
+        "TÜM BORÇLAR 5. Ayda Biter",
+        "Ay Sonu Net Birikim: 9.462 TL"
+      ],
+      items: [
+        { id: "m5-1", date: "20'sinde", title: "Cep Nakit & Ziraat Kişisel Gider (Gelen: 7.000 TL)", category: "nakit", keep: 1500, pay: 5500, note: "15.000 TL aylık kişisel gider döngüsü 1. adım", done: false },
+        { id: "m5-2", date: "23'ünde", title: "Cep Nakit & Ziraat Kişisel Gider (Gelen: 5.000 TL)", category: "nakit", keep: 1500, pay: 3500, note: "Cep Nakit 3.000 TL tamamlanır", done: false },
+        { id: "m5-3", date: "28'inde", title: "Kredi (5. ve Son Taksit — TÜM BORÇLAR BİTTİ, Gelen: 10.000 TL)", category: "kredi", keep: 0, pay: 2038, note: "Kredi tamamen kapandı", done: false },
+        { id: "m5-4", date: "28'inde", title: "Ziraat Kişisel Gider Döngü Tamamlama", category: "kart", keep: 0, pay: 3000, note: "12.000 TL kart + 3.000 TL nakit = 15.000 TL kişisel gider", done: false },
+        { id: "m5-5", date: "28'inde", title: "Net Birikim (28'i Payı)", category: "nakit", keep: 4962, pay: 0, note: "1'indeki 4.500 TL ile toplam 9.462 TL birikim", done: false },
+        { id: "m5-6", date: "1'inde", title: "Ay Sonu Net Birikim Tamamlama (Gelen: 4.500 TL)", category: "nakit", keep: 4500, pay: 0, note: "Toplam Ay Sonu Net Birikim: 9.462 TL", done: false }
+      ]
+    }
+  }
+};
+
+let state = JSON.parse(JSON.stringify(DEFAULT_DATA));
+let editingTarget = null;
+let dbInstance = null;
+
+function fmt(n) {
+  return Number(n || 0).toLocaleString("tr-TR") + " ₺";
+}
+
+function nowTimeStr() {
+  const d = new Date();
+  return d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+}
+
+function openDB() {
+  return new Promise((resolve) => {
+    if (!("indexedDB" in window)) return resolve(null);
+    try {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains(DB_STORE)) {
+          db.createObjectStore(DB_STORE);
+        }
+      };
+      req.onsuccess = (e) => {
+        dbInstance = e.target.result;
+        resolve(dbInstance);
+      };
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function readFromIndexedDB() {
+  const db = dbInstance || (await openDB());
+  if (!db) return null;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(DB_STORE, "readonly");
+      const store = tx.objectStore(DB_STORE);
+      const req = store.get("current_state");
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function writeToIndexedDB(payload) {
+  const db = dbInstance || (await openDB());
+  if (!db) return;
+  try {
+    const tx = db.transaction(DB_STORE, "readwrite");
+    const store = tx.objectStore(DB_STORE);
+    store.put(payload, "current_state");
+  } catch {}
+}
+
+function normalizeState(parsed) {
+  const merged = JSON.parse(JSON.stringify(DEFAULT_DATA));
+  if (!parsed || typeof parsed !== "object") return merged;
+  if (parsed.activeMonth && merged.months[parsed.activeMonth]) {
+    merged.activeMonth = parsed.activeMonth;
+  }
+  if (parsed.lastSavedAt) merged.lastSavedAt = parsed.lastSavedAt;
+  if (parsed.months && typeof parsed.months === "object") {
+    for (const m of [1, 2, 3, 4, 5]) {
+      if (parsed.months[m] && Array.isArray(parsed.months[m].items)) {
+        merged.months[m].items = parsed.months[m].items;
+      }
+    }
+  }
+  return merged;
+}
+
+async function loadState() {
+  let lsData = null;
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) lsData = JSON.parse(raw);
+  } catch {}
+
+  const idbData = await readFromIndexedDB();
+  const candidate = idbData && (!lsData || (idbData.savedTs || 0) >= (lsData.savedTs || 0)) ? idbData : lsData;
+  state = normalizeState(candidate);
+}
+
+function saveState() {
+  const ts = Date.now();
+  const timeStr = nowTimeStr();
+  state.lastSavedAt = timeStr;
+  const payload = { ...state, savedTs: ts };
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+  } catch {}
+  writeToIndexedDB(payload);
+  const badge = document.getElementById("saveBadge");
+  if (badge) {
+    badge.textContent = `● Kaydedildi (${timeStr}) • localStorage + IndexedDB`;
+  }
+}
+
+function renderAll() {
+  renderSummary();
+  renderProgress();
+  renderTabs();
+  renderBanner();
+  renderTable();
+  renderDebtTracker();
+}
+
+function getAllItems() {
+  const list = [];
+  for (const m of [1, 2, 3, 4, 5]) {
+    for (const it of state.months[m].items) {
+      list.push({ ...it, month: m });
+    }
+  }
+  return list;
+}
+
+function renderSummary() {
+  const mData = state.months[state.activeMonth];
+  const totalPay = mData.items.reduce((s, x) => s + Number(x.pay || 0), 0);
+  const donePay = mData.items.filter(x => x.done).reduce((s, x) => s + Number(x.pay || 0), 0);
+  const remPay = totalPay - donePay;
+
+  const totalKeep = mData.items.reduce((s, x) => s + Number(x.keep || 0), 0);
+  const doneKeep = mData.items.filter(x => x.done).reduce((s, x) => s + Number(x.keep || 0), 0);
+
+  const all = getAllItems();
+  const allTotalPay = all.reduce((s, x) => s + Number(x.pay || 0), 0);
+  const allDonePay = all.filter(x => x.done).reduce((s, x) => s + Number(x.pay || 0), 0);
+  const allRemPay = allTotalPay - allDonePay;
+
+  document.getElementById("summaryGrid").innerHTML = `
+    <div class="stat">
+      <div class="label">${state.activeMonth}. Ay Kalan Yatırılacak</div>
+      <div class="val" style="color:#7dd3fc;">${fmt(remPay)}</div>
+      <div class="sub">Onaylanan: ${fmt(donePay)} / ${fmt(totalPay)}</div>
+    </div>
+    <div class="stat">
+      <div class="label">${state.activeMonth}. Ay Sende Kalan / Birikim</div>
+      <div class="val" style="color:#86efac;">${fmt(totalKeep)}</div>
+      <div class="sub">Onaylanan: ${fmt(doneKeep)}</div>
+    </div>
+    <div class="stat">
+      <div class="label">Tüm 5 Ay Kalan Yatırılacak</div>
+      <div class="val" style="color:#fcd34d;">${fmt(allRemPay)}</div>
+      <div class="sub">Toplam Ödenen: ${fmt(allDonePay)}</div>
+    </div>
+    <div class="stat">
+      <div class="label">${state.activeMonth}. Ay Onaylanan Adım</div>
+      <div class="val">${mData.items.filter(x => x.done).length} / ${mData.items.length}</div>
+      <div class="sub">Tek tıkla tik at / kaldır</div>
+    </div>
+  `;
+}
+
+function renderProgress() {
+  const mData = state.months[state.activeMonth];
+  const totalPay = mData.items.reduce((s, x) => s + Number(x.pay || 0), 0);
+  const donePay = mData.items.filter(x => x.done).reduce((s, x) => s + Number(x.pay || 0), 0);
+  const pct = totalPay > 0 ? Math.round((donePay / totalPay) * 100) : 0;
+  document.getElementById("progressLabel").textContent = `${state.activeMonth}. Ay Ödeme İlerlemesi (${fmt(donePay)} / ${fmt(totalPay)})`;
+  document.getElementById("progressPct").textContent = `%${pct}`;
+  document.getElementById("progressBar").style.width = `${pct}%`;
+}
+
+function renderTabs() {
+  const labels = {
+    1: "1. Ay (15 Ara–15 Oca)",
+    2: "2. Ay (26.500 ₺)",
+    3: "3. Ay (26.500 ₺)",
+    4: "4. Ay (26.500 ₺)",
+    5: "5. Ay (26.500 ₺)"
+  };
+  document.getElementById("monthTabs").innerHTML = [1, 2, 3, 4, 5].map(m => {
+    const active = state.activeMonth === m ? "active" : "";
+    const doneCount = state.months[m].items.filter(x => x.done).length;
+    const totalCount = state.months[m].items.length;
+    return `<button class="tab ${active}" onclick="selectMonth(${m})">${labels[m]} • ${doneCount}/${totalCount}</button>`;
+  }).join("");
+}
+
+function renderBanner() {
+  const mData = state.months[state.activeMonth];
+  document.getElementById("monthBanner").innerHTML = `
+    <h2>${mData.title}</h2>
+    <p>${mData.desc}</p>
+    <div class="pill-row">
+      ${mData.pills.map((p, idx) => `<span class="pill ${idx === 0 ? "ok" : ""}">${p}</span>`).join("")}
+    </div>
+  `;
+}
+
+function catBadge(cat) {
+  const map = {
+    kart: ["Kredi Kartı", "kart"],
+    kredi: ["Kredi Taksit", "kredi"],
+    arac: ["Araç", "arac"],
+    nakit: ["Cep Nakit / Birikim", "nakit"]
+  };
+  const [label, cls] = map[cat] || ["Diğer", ""];
+  return `<span class="tag ${cls}">${label}</span>`;
+}
+
+function renderTable() {
+  const mData = state.months[state.activeMonth];
+  document.getElementById("itemsBody").innerHTML = mData.items.map((it, idx) => {
+    const keepHtml = Number(it.keep) > 0
+      ? `<span class="num keep-val">${fmt(it.keep)}</span>`
+      : `<span class="empty-dash">—</span>`;
+    const payHtml = Number(it.pay) > 0
+      ? `<span class="num pay-val">${fmt(it.pay)}</span>`
+      : `<span class="empty-dash">—</span>`;
+    return `
+      <tr class="${it.done ? "done-row" : ""}" onclick="toggleItem(${state.activeMonth}, ${idx})">
+        <td onclick="event.stopPropagation(); toggleItem(${state.activeMonth}, ${idx})">
+          <button class="check-btn ${it.done ? "checked" : ""}" title="Onayla / Tiki Kaldır">${it.done ? "✓" : ""}</button>
+        </td>
+        <td class="strike" style="white-space:nowrap;font-weight:600;">${it.date}</td>
+        <td>
+          <div class="strike" style="font-weight:600;">${it.title}</div>
+          ${it.note ? `<div style="font-size:0.76rem;color:var(--muted);margin-top:2px;">${it.note}</div>` : ""}
+        </td>
+        <td>${catBadge(it.category)}</td>
+        <td>${keepHtml}</td>
+        <td>${payHtml}</td>
+        <td onclick="event.stopPropagation()">
+          <button class="mini-btn" onclick="openEditModal(${state.activeMonth}, ${idx})">Düzenle</button>
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+function renderDebtTracker() {
+  const all = getAllItems();
+  const sumBy = (fn) => all.filter(fn).reduce((s, x) => s + Number(x.pay || 0), 0);
+  const doneBy = (fn) => all.filter(x => x.done && fn(x)).reduce((s, x) => s + Number(x.pay || 0), 0);
+
+  const trackers = [
+    { name: "Akbank (1. Ayda Kapanır)", target: 2322, paid: doneBy(x => x.title.toLowerCase().includes("akbank")) },
+    { name: "Garanti (2. Ayda Kapanır)", target: 2916, paid: doneBy(x => x.title.toLowerCase().includes("garanti")) },
+    { name: "QNB (3. Ayda Kapanır)", target: 15641, paid: doneBy(x => x.title.toLowerCase().includes("qnb")) },
+    { name: "İş Bankası (+3.500 ₺ 1. Ay Ekli)", target: 13607, paid: doneBy(x => x.title.toLowerCase().includes("i̇ş bankası") || x.title.toLowerCase().includes("iş bankası")) },
+    { name: "Kredi (5 Taksit)", target: 10238, paid: doneBy(x => x.category === "kredi") },
+    { name: "Araç Masrafları (1. Ay)", target: 21112, paid: doneBy(x => x.category === "arac") }
+  ];
+
+  document.getElementById("debtTracker").innerHTML = trackers.map(t => {
+    const pct = t.target > 0 ? Math.min(100, Math.round((t.paid / t.target) * 100)) : 0;
+    return `
+      <div class="tracker-item">
+        <div class="tracker-top">
+          <span>${t.name}</span>
+          <span style="color:${pct === 100 ? "#22c55e" : "#38bdf8"};">%${pct}</span>
+        </div>
+        <div class="bar-bg" style="height:7px;">
+          <div class="bar-fill" style="width:${pct}%;"></div>
+        </div>
+        <div class="tracker-sub">Onaylanan: ${fmt(t.paid)} / ${fmt(t.target)}</div>
+      </div>
+    `;
+  }).join("");
+}
+
+function selectMonth(m) {
+  state.activeMonth = m;
+  saveState();
+  renderAll();
+}
+
+function toggleItem(m, idx) {
+  const item = state.months[m].items[idx];
+  item.done = !item.done;
+  saveState();
+  renderAll();
+}
+
+function resetAllChecks() {
+  if (!confirm("Tüm aylardaki onay tikleri kaldırılsın mı?")) return;
+  for (const m of [1, 2, 3, 4, 5]) {
+    state.months[m].items.forEach(x => x.done = false);
+  }
+  saveState();
+  renderAll();
+}
+
+function openAddModal() {
+  editingTarget = null;
+  document.getElementById("modalTitle").textContent = "Yeni Ödeme / Plan Kalemi";
+  document.getElementById("fMonth").value = String(state.activeMonth);
+  document.getElementById("fDate").value = "";
+  document.getElementById("fTitle").value = "";
+  document.getElementById("fCategory").value = "kart";
+  document.getElementById("fKeep").value = "0";
+  document.getElementById("fPay").value = "0";
+  document.getElementById("fNote").value = "";
+  document.getElementById("itemModal").classList.add("open");
+}
+
+function openEditModal(m, idx) {
+  editingTarget = { m, idx };
+  const it = state.months[m].items[idx];
+  document.getElementById("modalTitle").textContent = "Kalemi Düzenle";
+  document.getElementById("fMonth").value = String(m);
+  document.getElementById("fDate").value = it.date;
+  document.getElementById("fTitle").value = it.title;
+  document.getElementById("fCategory").value = it.category || "kart";
+  document.getElementById("fKeep").value = it.keep || 0;
+  document.getElementById("fPay").value = it.pay || 0;
+  document.getElementById("fNote").value = it.note || "";
+  document.getElementById("itemModal").classList.add("open");
+}
+
+function closeModal() {
+  document.getElementById("itemModal").classList.remove("open");
+  editingTarget = null;
+}
+
+function saveItemModal() {
+  const targetMonth = Number(document.getElementById("fMonth").value);
+  const date = document.getElementById("fDate").value.trim() || "Tarih Belirtilmedi";
+  const title = document.getElementById("fTitle").value.trim() || "Yeni Kalem";
+  const category = document.getElementById("fCategory").value;
+  const keep = Math.max(0, Number(document.getElementById("fKeep").value || 0));
+  const pay = Math.max(0, Number(document.getElementById("fPay").value || 0));
+  const note = document.getElementById("fNote").value.trim();
+
+  if (editingTarget) {
+    const oldItem = state.months[editingTarget.m].items[editingTarget.idx];
+    const updated = { ...oldItem, date, title, category, keep, pay, note };
+    if (editingTarget.m === targetMonth) {
+      state.months[targetMonth].items[editingTarget.idx] = updated;
+    } else {
+      state.months[editingTarget.m].items.splice(editingTarget.idx, 1);
+      state.months[targetMonth].items.push(updated);
+    }
+  } else {
+    state.months[targetMonth].items.push({
+      id: "custom-" + Date.now(),
+      date, title, category, keep, pay, note, done: false
+    });
+  }
+
+  saveState();
+  closeModal();
+  renderAll();
+}
+
+function exportBackup() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `borc-takip-yedek-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importBackup(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(String(reader.result || "{}"));
+      if (!parsed.months) throw new Error("Geçersiz yedek");
+      state = normalizeState(parsed);
+      saveState();
+      renderAll();
+      alert("Yedek başarıyla yüklendi!");
+    } catch {
+      alert("Seçilen dosya geçerli bir borç takip yedeği değil.");
+    }
+  };
+  reader.readAsText(file);
+  ev.target.value = "";
+}
+
+function setupPWA() {
+  try {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#0b1120"/><path d="M52 100l26 26 62-62" stroke="#22c55e" stroke-width="18" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    const iconUrl = "data:image/svg+xml;base64," + btoa(svg);
+    const manifest = {
+      name: "5 Aylık Borç ve Nakit Akışı Takip",
+      short_name: "Borç Takip",
+      start_url: "./",
+      display: "standalone",
+      background_color: "#0b1120",
+      theme_color: "#0b1120",
+      icons: [{ src: iconUrl, sizes: "192x192", type: "image/svg+xml" }]
+    };
+    const mBlob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+    const mLink = document.createElement("link");
+    mLink.rel = "manifest";
+    mLink.href = URL.createObjectURL(mBlob);
+    document.head.appendChild(mLink);
+
+    const aLink = document.createElement("link");
+    aLink.rel = "apple-touch-icon";
+    aLink.href = iconUrl;
+    document.head.appendChild(aLink);
+
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+      const swCode = `
+        const CACHE = "borc-takip-v2";
+        self.addEventListener("install", e => {
+          e.waitUntil(caches.open(CACHE).then(c => c.addAll(["./"]).catch(()=>{})));
+          self.skipWaiting();
+        });
+        self.addEventListener("activate", e => {
+          e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))));
+          self.clients.claim();
+        });
+        self.addEventListener("fetch", e => {
+          if (e.request.method !== "GET") return;
+          e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(res => {
+            const copy = res.clone();
+            caches.open(CACHE).then(c => c.put(e.request, copy)).catch(()=>{});
+            return res;
+          }).catch(()=>r)));
+        });
+      `;
+      const swUrl = URL.createObjectURL(new Blob([swCode], { type: "application/javascript" }));
+      navigator.serviceWorker.register(swUrl).catch(() => {});
+    }
+  } catch {}
+}
+
+(async function init() {
+  setupPWA();
+  await loadState();
+  saveState();
+  renderAll();
+})();
+</script>
+</body>
+</html>
